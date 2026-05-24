@@ -1,13 +1,12 @@
 /**
  * ImpactDashboard.jsx
  * Session-level cost & environmental impact summary.
- * Shows before/after comparison, savings cards, and annual projection.
  */
-
+import PropTypes from 'prop-types'
 import { AnimatedNumber } from './AnimatedNumber'
 import { toPhoneCharges, toWaterGlasses, toDrivingMeters } from '../lib/cost'
 
-function MetricCard({ icon, label, savedValue, totalValue, unit, analogy, analogyIcon, color, decimals = 3 }) {
+function MetricCard({ icon, label, savedValue, totalValue, unit, analogy, analogyIcon, color, decimals }) {
   const pct = totalValue > 0 ? Math.round((savedValue / totalValue) * 100) : 0
   return (
     <div style={{ background: 'var(--bg-surface)', border: '1px solid var(--border-dim)', borderRadius: 14, padding: '18px 20px' }}>
@@ -28,7 +27,7 @@ function MetricCard({ icon, label, savedValue, totalValue, unit, analogy, analog
         <div style={{ width: `${pct}%`, height: '100%', background: color, borderRadius: 4, transition: 'width 1s cubic-bezier(0.16,1,0.3,1)' }} />
       </div>
       {savedValue > 0 && analogy && (
-        <div style={{ fontSize: '0.72rem', color: 'var(--text-deep,#2a2a4a)', lineHeight: 1.5 }}>
+        <div style={{ fontSize: '0.72rem', color: 'var(--text-ghost)', lineHeight: 1.5 }}>
           {analogyIcon} {analogy}
         </div>
       )}
@@ -38,6 +37,19 @@ function MetricCard({ icon, label, savedValue, totalValue, unit, analogy, analog
     </div>
   )
 }
+
+MetricCard.propTypes = {
+  icon: PropTypes.string.isRequired,
+  label: PropTypes.string.isRequired,
+  savedValue: PropTypes.number.isRequired,
+  totalValue: PropTypes.number.isRequired,
+  unit: PropTypes.string.isRequired,
+  analogy: PropTypes.string,
+  analogyIcon: PropTypes.string,
+  color: PropTypes.string.isRequired,
+  decimals: PropTypes.number,
+}
+MetricCard.defaultProps = { analogy: null, analogyIcon: '', decimals: 3 }
 
 export function ImpactDashboard({ session, saved, onReset }) {
   if (session.evaluated === 0) {
@@ -52,11 +64,10 @@ export function ImpactDashboard({ session, saved, onReset }) {
     )
   }
 
-  const skipRate = session.evaluated > 0 ? Math.round(session.skipped / session.evaluated * 100) : 0
+  const skipRate = Math.round(session.skipped / session.evaluated * 100)
 
   return (
     <div style={{ animation: 'slideUp 0.4s cubic-bezier(0.16,1,0.3,1)' }}>
-
       {/* Session summary */}
       <div style={{ background: 'var(--bg-surface)', border: '1px solid var(--border-dim)', borderRadius: 16, padding: '24px 28px', marginBottom: 24 }}>
         <p style={{ fontSize: '0.68rem', color: 'var(--text-ghost)', letterSpacing: '0.1em', marginBottom: 16 }}>THIS SESSION</p>
@@ -76,7 +87,7 @@ export function ImpactDashboard({ session, saved, onReset }) {
         <div style={{ marginTop: 20 }}>
           <div style={{ display: 'flex', borderRadius: 6, overflow: 'hidden', height: 8 }}>
             <div style={{ width: `${session.aiWorthy / session.evaluated * 100}%`, background: 'var(--orange)', transition: 'width 0.8s' }} />
-            <div style={{ width: `${session.skipped / session.evaluated * 100}%`, background: 'var(--green)', transition: 'width 0.8s' }} />
+            <div style={{ width: `${session.skipped  / session.evaluated * 100}%`, background: 'var(--green)',  transition: 'width 0.8s' }} />
           </div>
           <div style={{ display: 'flex', gap: 16, marginTop: 8, fontSize: '0.68rem', color: 'var(--text-dim)' }}>
             <span><span style={{ color: 'var(--orange)' }}>■</span> AI calls</span>
@@ -90,15 +101,15 @@ export function ImpactDashboard({ session, saved, onReset }) {
         <div style={{ background: '#1a0808', border: '1px solid #5c2d1a', borderRadius: 14, padding: '18px 20px' }}>
           <p style={{ fontSize: '0.68rem', color: '#7c2d12', letterSpacing: '0.1em', marginBottom: 12 }}>WITHOUT NEEDAI?</p>
           {[
-            { label: 'Tokens', value: session.withoutTokens.toLocaleString() },
-            { label: 'Cost',   value: '$' + session.withoutCost.toFixed(4)   },
-            { label: 'Energy', value: (session.withoutEnergy * 1000).toFixed(2) + ' Wh' },
-            { label: 'Water',  value: session.withoutWater.toFixed(2) + ' ml' },
-            { label: 'CO₂',   value: session.withoutCo2.toFixed(3) + ' g'   },
-          ].map((r, i) => (
-            <div key={i} style={{ display: 'flex', justifyContent: 'space-between', marginBottom: 4 }}>
-              <span style={{ fontSize: '0.74rem', color: 'var(--text-faint)' }}>{r.label}</span>
-              <span style={{ fontSize: '0.74rem', color: '#fca5a5' }}>{r.value}</span>
+            ['Tokens', session.withoutTokens.toLocaleString()],
+            ['Cost',   `$${session.withoutCost.toFixed(4)}`],
+            ['Energy', `${(session.withoutEnergy * 1000).toFixed(2)} Wh`],
+            ['Water',  `${session.withoutWater.toFixed(2)} ml`],
+            ['CO₂',   `${session.withoutCo2.toFixed(3)} g`],
+          ].map(([l, v]) => (
+            <div key={l} style={{ display: 'flex', justifyContent: 'space-between', marginBottom: 4 }}>
+              <span style={{ fontSize: '0.74rem', color: 'var(--text-faint)' }}>{l}</span>
+              <span style={{ fontSize: '0.74rem', color: '#fca5a5' }}>{v}</span>
             </div>
           ))}
         </div>
@@ -109,42 +120,38 @@ export function ImpactDashboard({ session, saved, onReset }) {
         <div style={{ background: 'var(--green-bg)', border: '1px solid var(--green-border)', borderRadius: 14, padding: '18px 20px' }}>
           <p style={{ fontSize: '0.68rem', color: '#166534', letterSpacing: '0.1em', marginBottom: 12 }}>WITH NEEDAI? ✓</p>
           {[
-            { label: 'Tokens', value: session.withTokens.toLocaleString() },
-            { label: 'Cost',   value: '$' + session.withCost.toFixed(4)   },
-            { label: 'Energy', value: (session.withEnergy * 1000).toFixed(2) + ' Wh' },
-            { label: 'Water',  value: session.withWater.toFixed(2) + ' ml' },
-            { label: 'CO₂',   value: session.withCo2.toFixed(3) + ' g'   },
-          ].map((r, i) => (
-            <div key={i} style={{ display: 'flex', justifyContent: 'space-between', marginBottom: 4 }}>
-              <span style={{ fontSize: '0.74rem', color: 'var(--text-faint)' }}>{r.label}</span>
-              <span style={{ fontSize: '0.74rem', color: 'var(--green-text)' }}>{r.value}</span>
+            ['Tokens', session.withTokens.toLocaleString()],
+            ['Cost',   `$${session.withCost.toFixed(4)}`],
+            ['Energy', `${(session.withEnergy * 1000).toFixed(2)} Wh`],
+            ['Water',  `${session.withWater.toFixed(2)} ml`],
+            ['CO₂',   `${session.withCo2.toFixed(3)} g`],
+          ].map(([l, v]) => (
+            <div key={l} style={{ display: 'flex', justifyContent: 'space-between', marginBottom: 4 }}>
+              <span style={{ fontSize: '0.74rem', color: 'var(--text-faint)' }}>{l}</span>
+              <span style={{ fontSize: '0.74rem', color: 'var(--green-text)' }}>{v}</span>
             </div>
           ))}
         </div>
       </div>
 
-      {/* Savings cards grid */}
+      {/* Savings cards */}
       <p style={{ fontSize: '0.68rem', color: 'var(--text-ghost)', letterSpacing: '0.1em', marginBottom: 14 }}>SAVINGS BREAKDOWN</p>
       <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit,minmax(200px,1fr))', gap: 14, marginBottom: 24 }}>
         <MetricCard icon="💰" label="API COST"  color="#fbbf24" decimals={5}
-          savedValue={saved.cost}           totalValue={session.withoutCost}
-          unit="USD"
+          savedValue={saved.cost}           totalValue={session.withoutCost}           unit="USD"
           analogy={saved.cost   > 0 ? `≈ ${Math.round(saved.cost / 0.001)} skipped lookups` : null} analogyIcon="🧮" />
         <MetricCard icon="🔤" label="TOKENS"    color="#7c6fff" decimals={0}
-          savedValue={saved.tokens}         totalValue={session.withoutTokens}
-          unit="tok"
+          savedValue={saved.tokens}         totalValue={session.withoutTokens}         unit="tok"
           analogy={saved.tokens > 0 ? `≈ ${Math.round(saved.tokens / 750)} pages not processed` : null} analogyIcon="📄" />
         <MetricCard icon="⚡" label="ENERGY"    color="#f59e0b" decimals={4}
-          savedValue={saved.energy * 1000}  totalValue={session.withoutEnergy * 1000}
-          unit="Wh"
+          savedValue={saved.energy * 1000}  totalValue={session.withoutEnergy * 1000}  unit="Wh"
           analogy={saved.energy > 0 ? `≈ ${toPhoneCharges(saved.energy)} phone charge(s)` : null} analogyIcon="📱" />
         <MetricCard icon="💧" label="WATER"     color="#38bdf8" decimals={3}
-          savedValue={saved.water}          totalValue={session.withoutWater}
-          unit="ml"
+          savedValue={saved.water}          totalValue={session.withoutWater}          unit="ml"
           analogy={saved.water  > 0 ? `≈ ${toWaterGlasses(saved.water)} glass(es) of water` : null} analogyIcon="🥛" />
       </div>
 
-      {/* CO2 full-width */}
+      {/* CO2 */}
       <div style={{ background: 'var(--bg-surface)', border: '1px solid var(--border-dim)', borderRadius: 14, padding: '20px 24px', marginBottom: 24 }}>
         <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', marginBottom: 12 }}>
           <div style={{ display: 'flex', alignItems: 'center', gap: 8 }}>
@@ -164,39 +171,34 @@ export function ImpactDashboard({ session, saved, onReset }) {
           </div>
           {saved.co2 > 0 && (
             <div style={{ fontSize: '0.78rem', color: 'var(--text-dim)', paddingBottom: 4 }}>
-              🚗 equivalent to not driving {toDrivingMeters(saved.co2)} m
+              🚗 not driving {toDrivingMeters(saved.co2)} m
             </div>
           )}
         </div>
         <div style={{ background: 'var(--border-subtle)', borderRadius: 4, height: 5, marginTop: 12, overflow: 'hidden' }}>
-          <div style={{
-            width: `${session.withoutCo2 > 0 ? Math.round(saved.co2 / session.withoutCo2 * 100) : 0}%`,
-            height: '100%', background: 'var(--green)', borderRadius: 4, transition: 'width 1s cubic-bezier(0.16,1,0.3,1)',
-          }} />
+          <div style={{ width: `${session.withoutCo2 > 0 ? Math.round(saved.co2 / session.withoutCo2 * 100) : 0}%`, height: '100%', background: 'var(--green)', borderRadius: 4, transition: 'width 1s cubic-bezier(0.16,1,0.3,1)' }} />
         </div>
       </div>
 
       {/* Annual projection */}
       {session.evaluated >= 3 && (
         <div style={{ background: 'var(--bg-surface)', border: '1px solid var(--border-mid)', borderRadius: 14, padding: '20px 24px', marginBottom: 24 }}>
-          <p style={{ fontSize: '0.68rem', color: 'var(--text-ghost)', letterSpacing: '0.1em', marginBottom: 16 }}>
-            IF THIS WERE YOUR DAILY USAGE
-          </p>
+          <p style={{ fontSize: '0.68rem', color: 'var(--text-ghost)', letterSpacing: '0.1em', marginBottom: 16 }}>IF THIS WERE YOUR DAILY USAGE</p>
           <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit,minmax(160px,1fr))', gap: 12 }}>
             {[
-              { label: 'Cost saved / year',  value: `$${(saved.cost   * 365).toFixed(2)}`,             icon: '💰' },
-              { label: 'Tokens saved / year', value: `${(saved.tokens * 365 / 1000).toFixed(0)}K`,     icon: '🔤' },
-              { label: 'Energy saved / year', value: `${(saved.energy * 365).toFixed(2)} kWh`,         icon: '⚡' },
-              { label: 'Water saved / year',  value: `${(saved.water  * 365 / 1000).toFixed(2)} L`,    icon: '💧' },
-            ].map((p, i) => (
-              <div key={i} style={{ background: 'var(--bg-elevated)', border: '1px solid var(--border-dim)', borderRadius: 10, padding: '14px 16px' }}>
+              { label: 'Cost saved / year',   value: `$${(saved.cost   * 365).toFixed(2)}`,          icon: '💰' },
+              { label: 'Tokens saved / year',  value: `${(saved.tokens * 365 / 1000).toFixed(0)}K`,  icon: '🔤' },
+              { label: 'Energy saved / year',  value: `${(saved.energy * 365).toFixed(2)} kWh`,      icon: '⚡' },
+              { label: 'Water saved / year',   value: `${(saved.water  * 365 / 1000).toFixed(2)} L`, icon: '💧' },
+            ].map((p) => (
+              <div key={p.label} style={{ background: 'var(--bg-elevated)', border: '1px solid var(--border-dim)', borderRadius: 10, padding: '14px 16px' }}>
                 <div style={{ fontSize: '0.72rem', color: 'var(--text-dim)', marginBottom: 6 }}>{p.icon} {p.label}</div>
                 <div style={{ fontFamily: 'var(--font-display)', fontWeight: 700, fontSize: '1.1rem', color: 'var(--text-primary)' }}>{p.value}</div>
               </div>
             ))}
           </div>
           <p style={{ fontSize: '0.65rem', color: 'var(--text-ghost)', marginTop: 12 }}>
-            * Projections assume today's session pattern repeated daily. Environmental figures use EPA 2023 grid emission factors and Microsoft 2023 sustainability data.
+            * Projections assume today&apos;s session pattern repeated daily. Figures use EPA 2023 grid factors and Microsoft 2023 sustainability data.
           </p>
         </div>
       )}
@@ -209,4 +211,30 @@ export function ImpactDashboard({ session, saved, onReset }) {
       </button>
     </div>
   )
+}
+
+ImpactDashboard.propTypes = {
+  session: PropTypes.shape({
+    evaluated:      PropTypes.number.isRequired,
+    aiWorthy:       PropTypes.number.isRequired,
+    skipped:        PropTypes.number.isRequired,
+    withoutTokens:  PropTypes.number.isRequired,
+    withoutCost:    PropTypes.number.isRequired,
+    withoutEnergy:  PropTypes.number.isRequired,
+    withoutWater:   PropTypes.number.isRequired,
+    withoutCo2:     PropTypes.number.isRequired,
+    withTokens:     PropTypes.number.isRequired,
+    withCost:       PropTypes.number.isRequired,
+    withEnergy:     PropTypes.number.isRequired,
+    withWater:      PropTypes.number.isRequired,
+    withCo2:        PropTypes.number.isRequired,
+  }).isRequired,
+  saved: PropTypes.shape({
+    tokens: PropTypes.number.isRequired,
+    cost:   PropTypes.number.isRequired,
+    energy: PropTypes.number.isRequired,
+    water:  PropTypes.number.isRequired,
+    co2:    PropTypes.number.isRequired,
+  }).isRequired,
+  onReset: PropTypes.func.isRequired,
 }
